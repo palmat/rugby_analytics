@@ -83,3 +83,25 @@ models:
               arguments:
                 values: [0, 1]
                 quote: false
+
+  - name: int_player_match_squad
+    description: "List of players from team_stats JSON array, with some known exceptions removed. One row per player per match."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [match_id, team_id, player_id]
+      - dbt_utils.unique_combination_of_columns:
+          config:
+            severity: warn
+          arguments:
+            combination_of_columns: [match_id, player_id]
+    columns:
+      - name: match_id
+        tests:
+          - not_null
+      - name: team_id
+        tests:
+          - not_null
+      - name: player_id
+        tests:
+          - not_null

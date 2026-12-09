@@ -3,7 +3,7 @@ version: 2
 models:
   - name: dim_date
     columns:
-      - name: date_id
+      - name: date_key
         tests:
           - unique
           - not_null
@@ -83,7 +83,7 @@ models:
           - relationships:
               arguments:
                 to: ref('dim_date')
-                field: date_id
+                field: date_key
       - name: total_points
         tests:
           - not_null:

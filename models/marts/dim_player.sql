@@ -18,7 +18,6 @@ player_names as (
         player_id,
         name
     from {{ ref('stg_rugbyapi__player_stats') }}
-    where position is not null
     group by player_id, name
     qualify row_number() over (
         partition by player_id
@@ -35,7 +34,6 @@ player_teams as (
         player_id,
         team_id
     from {{ ref('stg_rugbyapi__player_stats') }}
-    where position is not null
     group by player_id, team_id
     qualify row_number() over (
         partition by player_id

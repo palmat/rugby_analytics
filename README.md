@@ -54,6 +54,15 @@ The source data is messy, and most of the interesting work is in `int_team_match
 - **Duplicate fixtures.** Some matches are ingested twice under different IDs, occasionally with the team names swapped but the scores left in place. Duplicates are found on date, teams and score pair, and only the self-consistent record is kept.
 - **Sparse team stats.** The source's per-team files only hold a handful of this season's matches for each club. Player stats are much more complete. This is a limitation of the source, so some team-level metrics are thin for now.
 
+## Known gaps in the source data
+
+These are limits of the source, not bugs in the models. Nothing in the repo can recover them.
+
+- **Five league fixtures have scores but no stats.** Leicester v Harlequins (4 Oct), Gloucester v Bristol (17 Oct), Newcastle v Leicester (28 Nov), Sale v Exeter (28 Nov) and Saracens v Bath (30 Nov) have no `team_stats` and no `player_stats` rows. With no tries, the try bonus point is 0 for those ten team-matches, so `total_points` is short against the official table: Leicester by 2, and Bath, Saracens, Bristol and Gloucester by 1 each (6 points in all). Compared with the final 2025/26 table for rounds 1-18, points for, wins and draws match for every team, so match points and scores are right and only the bonus points are affected. These fixtures also have no rows in `fact_player_match`.
+- **No player data for the play-offs.** The two semi-finals (12 and 13 June) and the final (20 June) are in `match_details` with scores, but have no player rows.
+- **No positions for the last rounds.** For the ten matches played between 29 May and 6 June every player's `position` is blank (446 rows), plus about 50 scattered blanks elsewhere.
+- **Sparse team stats.** See above: `team_stats` only holds a rolling window per club.
+
 Reference seeds have dbt tests (unique, not null, accepted values), and columns are documented with `{% docs %}` blocks.
 
 ## Design decisions
@@ -67,16 +76,19 @@ Reference seeds have dbt tests (unique, not null, accepted values), and columns 
 - [x] Python extract into BigQuery `raw`
 - [x] Staging models and reference seeds with tests
 - [x] Dimensions for team, player, stadium, position and date
-- [x] `fact_team_match`
+- [x] `fact_team_match`, checked against the official final table (see known gaps above)
 
 **Next**
 
 - [ ] A player-per-match fact
 - [ ] dbt tests on the marts (key uniqueness, relationships)
-- [ ] Investigate `int_team_match_points`: `total_points` doesn't look right. Compare one team's regular-season points with the real table; check whether `tries` already includes `penalty_tries` (possible double count in the try bonus)
 - [ ] dbt tests on the intermediate layer, starting with `int_team_match_points`: unique `match_id` + `team_id` on `stg_rugbyapi__team_stats` (avoids join fan-out), not null on keys, and a check for matches with no team stats row
 - [ ] Move the one-off corrections in `scripts/Data_Fixes.sql` into the model, so raw data stays untouched
 - [ ] Claude API scouting report layer
+
+**Future enhancements**
+
+- [ ] Replace the inline player/team exclusions in `stg_rugbyapi__player_stats` with a `ref_player_team_exclusion` seed (`player_id`, `team_id`, `reason`). Staging, the squad intermediate model and the squad-versus-stats test would all read the same list, so a new bad pairing is one row in a CSV and not an edit in three places. The name corrections in staging would stay where they are, and the Tom Jordan exclusion would need rewriting as a player and team pair.
 
 ## Running it
 
