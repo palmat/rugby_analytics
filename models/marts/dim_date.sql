@@ -1,6 +1,6 @@
 with dates as (
 select
-    cast(format_date('%Y%m%d', date_day) as int64) as date_id,
+    cast(format_date('%Y%m%d', date_day) as int64) as date_key,
     date_day,
     extract(year from date_day) as year,
     extract(quarter from date_day) as quarter,
@@ -19,7 +19,7 @@ select
     r.season,
     r.competition,
     r.round_type,
-    cast(format_date('%Y%m%d', date_day) as int64) as date_id,
+    cast(format_date('%Y%m%d', date_day) as int64) as date_key,
     date_day
 from {{ ref('ref_rounds')}} as r
 cross join unnest(generate_date_array(r.start_date, r.end_date)) as date_day
@@ -27,7 +27,7 @@ cross join unnest(generate_date_array(r.start_date, r.end_date)) as date_day
 
 final as (
 select
-    d.date_id,
+    d.date_key,
     d.date_day,
     d.year,
     d.quarter,
@@ -43,7 +43,7 @@ select
     r.round_type
 from dates as d
 left join rounds as r
-on d.date_id = r.date_id
+on d.date_key = r.date_key
 )
 
 select * from final

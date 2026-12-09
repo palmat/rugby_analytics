@@ -23,7 +23,7 @@ renamed as (
         team_vs_id,
         position,
         match_id,
-        game_date,  -- kept as integer (YYYYMMDD) to match dim_date.date_id
+        game_date,  -- kept as integer (YYYYMMDD) to match dim_date.date_key
         competition,
         competition_id,
 
@@ -112,6 +112,14 @@ renamed as (
     and not (
         player_id = '96ac148c'
         and name = 'Tom Gordon'
+    )
+
+    -- player_id 25e68db4 is Gloucester's Tomos Williams. Five Saracens-tagged
+    -- rows sit under it that duplicate Tom Willis's (e85f5e1f) stats, so they
+    -- are excluded.
+    and not (
+        player_id = '25e68db4'
+        and team_id = 'ebd7f173'
     )
 
 )
