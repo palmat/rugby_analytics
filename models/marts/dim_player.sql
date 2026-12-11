@@ -74,9 +74,9 @@ ranked_positions_pivoted as (
 position_key as (
     select
         rpp.player_id,
-        dp1.position_id as primary_position_key,
-        dp2.position_id as secondary_position_key,
-        dp3.position_id as tertiary_position_key
+        dp1.position_id as primary_position_id,
+        dp2.position_id as secondary_position_id,
+        dp3.position_id as tertiary_position_id
     from ranked_positions_pivoted as rpp
     left outer join {{ ref("ref_position") }} as dp1
         on rpp.primary_position = dp1.position
@@ -91,9 +91,9 @@ player_name as (
         pl.player_id,
         pl.name,
         pl.team_id as source_team_id,
-        coalesce(rp.primary_position_key, -1) as primary_position_key,
-        coalesce(rp.secondary_position_key, -1) as secondary_position_key,
-        coalesce(rp.tertiary_position_key, -1) as tertiary_position_key
+        coalesce(rp.primary_position_id, -1) as primary_position_id,
+        coalesce(rp.secondary_position_id, -1) as secondary_position_id,
+        coalesce(rp.tertiary_position_id, -1) as tertiary_position_id
     from player_list as pl
     left outer join position_key as rp
         on pl.player_id = rp.player_id
@@ -112,9 +112,9 @@ final as (
         pn.player_id,
         pn.name,
         dt.team_key,
-        pn.primary_position_key,
-        pn.secondary_position_key,
-        pn.tertiary_position_key
+        {{ int_surrogate_key(['pn.primary_position_id']) }} as primary_position_key,
+        {{ int_surrogate_key(['pn.secondary_position_id']) }} as secondary_position_key,
+        {{ int_surrogate_key(['pn.tertiary_position_id']) }} as tertiary_position_key
     from player_name as pn
     left outer join dim_team_by_source_id as dt
         on pn.source_team_id = dt.source_team_id

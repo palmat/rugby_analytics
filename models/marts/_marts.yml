@@ -14,6 +14,10 @@ models:
 
   - name: dim_position
     columns:
+      - name: position_key
+        tests:
+          - unique
+          - not_null
       - name: position_id
         tests:
           - unique
@@ -59,6 +63,22 @@ models:
       - name: primary_position_key
         tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_position')
+                field: position_key
+      - name: secondary_position_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_position')
+                field: position_key
+      - name: tertiary_position_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_position')
+                field: position_key
 
   - name: fact_team_match
     description: "One row per team per match"
@@ -89,3 +109,58 @@ models:
           - not_null:
               config:
                 severity: warn
+
+  - name: fact_player_match
+    description: "One row per player per match"
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [player_key, match_id]
+    columns:
+      - name: match_id
+        tests:
+          - not_null
+      - name: player_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_player')
+                field: player_key
+      - name: team_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: position_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_position')
+                field: position_key
+      - name: is_position_imputed
+        description: "True if the position was imputed from the player's primary position"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: has_stats
+        description: "Y if the player has stats for this match, N if they were only in the squad"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Y, N]
+                quote: true
