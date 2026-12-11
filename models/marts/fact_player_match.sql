@@ -13,7 +13,14 @@ SELECT
     {{ int_surrogate_key(['ps.player_id']) }} AS player_key,
     {{ int_surrogate_key(['t.team_id']) }} AS team_key,
     cast(ps.game_date AS int64) AS date_key,
-    ps.position,
+    -- recorded position if there is one, else the player's primary position,
+    -- else the unknown row
+    coalesce(
+        {{ int_surrogate_key(['rp.position_id']) }},
+        dpl.primary_position_key,
+        {{ int_surrogate_key(['-1']) }}
+    ) AS position_key,
+    (rp.position_id IS NULL) AS is_position_imputed,
     ps.carries,
     ps.carries_per_minute,
     ps.metres_carried,
@@ -58,13 +65,19 @@ SELECT
 FROM {{ ref('stg_rugbyapi__player_stats') }} AS ps
 LEFT JOIN {{ ref('ref_team') }} AS t
     ON ps.team_id = t.source_team_id
+LEFT JOIN {{ ref('ref_position') }} AS rp
+    ON nullif(ps.position, '') = rp.position
+LEFT JOIN {{ ref('dim_player') }} AS dpl
+    ON {{ int_surrogate_key(['ps.player_id']) }} = dpl.player_key
 UNION ALL
 SELECT
     tsp.match_id,
     {{ int_surrogate_key(['tsp.player_id']) }} AS player_key,
     {{ int_surrogate_key(['t.team_id']) }} AS team_key,
     cast(tsp.game_date AS int64) AS date_key,
-    NULL AS position,
+    -- squad-only rows have no recorded position: always the player's primary
+    coalesce(dpl.primary_position_key, {{ int_surrogate_key(['-1']) }}) AS position_key,
+    TRUE AS is_position_imputed,
     NULL AS carries,
     NULL AS carries_per_minute,
     NULL AS metres_carried,
@@ -109,6 +122,8 @@ SELECT
 FROM team_stats_players AS tsp
 LEFT JOIN {{ ref('ref_team') }} AS t
     ON tsp.team_id = t.source_team_id
+LEFT JOIN {{ ref('dim_player') }} AS dpl
+    ON {{ int_surrogate_key(['tsp.player_id']) }} = dpl.player_key
 WHERE NOT EXISTS (
     SELECT 1
     FROM {{ ref('stg_rugbyapi__player_stats') }} AS st
